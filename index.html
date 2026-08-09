@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>나만의 투두 리스트</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --sidebar-bg: #1e2130;
+    --sidebar-hover: #2a2e42;
+    --sidebar-active: #3b4160;
+    --accent: #6366f1;
+    --accent-light: #eef0ff;
+    --green: #22c55e;
+    --green-light: #dcfce7;
+    --text: #2b2f3a;
+    --muted: #8a8f9e;
+    --danger: #ef4444;
+    --done: #9ca3af;
+    --card: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Malgun Gothic', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+  }
+  .app { display: flex; height: 100vh; }
+
+  /* ===== 사이드바 ===== */
+  .sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: var(--sidebar-bg);
+    color: #e5e7ef;
+    display: flex;
+    flex-direction: column;
+    padding: 24px 14px;
+  }
+  .sidebar h1 {
+    font-size: 18px;
+    font-weight: 700;
+    padding: 0 10px 18px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cat-section-title {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 16px 10px 6px;
+  }
+  .cat-list { flex: 1; overflow-y: auto; }
+  .cat-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 2px;
+    transition: background 0.15s;
+  }
+  .cat-item:hover { background: var(--sidebar-hover); }
+  .cat-item.active { background: var(--sidebar-active); }
+  .cat-item .left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+  .cat-item .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .cat-item .name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 14px;
+  }
+  .cat-item .count {
+    font-size: 11px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 1px 7px;
+    margin-right: 4px;
+  }
+  .cat-del {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+  }
+  .cat-item:hover .cat-del { opacity: 1; }
+  .cat-del:hover { color: var(--danger); }
+  .add-cat-form {
+    display: flex;
+    gap: 6px;
+    padding: 12px 6px 0;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .add-cat-form input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    color: #fff;
+    padding: 9px 10px;
+    font-size: 13px;
+    outline: none;
+  }
+  .add-cat-form input::placeholder { color: var(--muted); }
+  .add-cat-form input:focus { border-color: var(--accent); }
+  .add-cat-form button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    width: 36px;
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .add-cat-form button:hover { background: #4f46e5; }
+
+  /* ===== 메인 ===== */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 36px 44px;
+    overflow: hidden;
+  }
+  .main-header { margin-bottom: 24px; }
+  .main-header .title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .main-header h2 { font-size: 26px; font-weight: 700; }
+  .streak-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    color: #ea580c;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 99px;
+  }
+  .cal-btn {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--card);
+    border: 1px solid #dfe1e7;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cal-btn:hover {
+    border-color: var(--green);
+    background: var(--green-light);
+    box-shadow: 0 2px 8px rgba(34,197,94,0.15);
+  }
+  .main-header .subtitle { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .progress-wrap {
+    margin-top: 14px;
+    background: #e4e6ec;
+    border-radius: 99px;
+    height: 8px;
+    max-width: 420px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 0.3s;
+  }
+  .add-todo-form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .add-todo-form input {
+    flex: 1;
+    max-width: 520px;
+    padding: 13px 16px;
+    font-size: 15px;
+    border: 1px solid #dfe1e7;
+    border-radius: 10px;
+    outline: none;
+    background: var(--card);
+    transition: border 0.15s, box-shadow 0.15s;
+  }
+  .add-todo-form input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+  }
+  .add-todo-form button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 0 22px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .add-todo-form button:hover { background: #4f46e5; }
+  .todo-list {
+    flex: 1;
+    overflow-y: auto;
+    max-width: 640px;
+    padding-right: 6px;
+  }
+  .todo-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card);
+    border: 1px solid #e7e8ee;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    transition: box-shadow 0.15s;
+  }
+  .todo-item:hover { box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
+  .todo-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #c9ccd6;
+    background: #fff;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+  .todo-check.done { background: var(--accent); border-color: var(--accent); }
+  .todo-text { flex: 1; font-size: 15px; word-break: break-word; }
+  .todo-text.done { text-decoration: line-through; color: var(--done); }
+  .todo-del {
+    background: none;
+    border: none;
+    color: #c9ccd6;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: color 0.15s, background 0.15s;
+  }
+  .todo-del:hover { color: var(--danger); background: #fee2e2; }
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    padding: 60px 0;
+    font-size: 15px;
+  }
+  .empty-state .emoji { font-size: 40px; display: block; margin-bottom: 12px; }
+  .todo-list::-webkit-scrollbar, .cat-list::-webkit-scrollbar { width: 6px; }
+  .todo-list::-webkit-scrollbar-thumb, .cat-list::-webkit-scrollbar-thumb {
+    background: rgba(128,128,160,0.35);
+    border-radius: 3px;
+  }
+
+  /* ===== 달력 모달 ===== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 22, 34, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 26px 28px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  }
+  .modal::-webkit-scrollbar { width: 6px; }
+  .modal::-webkit-scrollbar-thumb { background: rgba(128,128,160,0.35); border-radius: 3px; }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .modal-head h3 { font-size: 19px; font-weight: 700; }
+  .modal-close {
+    background: #f1f2f6;
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 15px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .modal-close:hover { background: #e4e6ec; color: var(--text); }
+
+  /* 통계 카드 */
+  .stat-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  .stat-card {
+    flex: 1;
+    border-radius: 14px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-card.streak { background: #fff7ed; border: 1px solid #fed7aa; }
+  .stat-card.month { background: var(--green-light); border: 1px solid #bbf7d0; }
+  .stat-card .num { font-size: 24px; font-weight: 800; line-height: 1.2; }
+  .stat-card.streak .num { color: #ea580c; }
+  .stat-card.month .num { color: #16a34a; }
+  .stat-card .label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* 정원(나무) 영역 */
+  .garden {
+    background: linear-gradient(to bottom, #eaf6ff 0%, #f0fdf4 78%, #dcfce7 100%);
+    border: 1px solid #d1e9d8;
+    border-radius: 16px;
+    padding: 18px 14px 0;
+    margin-bottom: 20px;
+    text-align: center;
+    overflow: hidden;
+  }
+  .tree-emoji {
+    display: inline-block;
+    line-height: 1;
+    transition: font-size 0.4s ease;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.08));
+  }
+  .tree-caption {
+    font-size: 13px;
+    font-weight: 600;
+    color: #15803d;
+    margin-top: 8px;
+  }
+  .tree-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .grass-row {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1px;
+    min-height: 34px;
+    margin-top: 12px;
+    padding-bottom: 4px;
+    border-bottom: 4px solid #86efac;
+  }
+  .grass-row span { font-size: 20px; line-height: 1; animation: sway 3s ease-in-out infinite; }
+  @keyframes sway {
+    0%, 100% { transform: rotate(-4deg); }
+    50% { transform: rotate(4deg); }
+  }
+
+  /* 달력 */
+  .cal-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .cal-nav .month-label { font-size: 16px; font-weight: 700; }
+  .cal-nav button {
+    background: #f1f2f6;
+    border: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text);
+    transition: background 0.15s;
+  }
+  .cal-nav button:hover { background: #e4e6ec; }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .cal-dow {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    padding: 6px 0;
+  }
+  .cal-dow.sun { color: #ef4444; }
+  .cal-day {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    border-radius: 10px;
+    color: var(--text);
+    position: relative;
+  }
+  .cal-day.other { color: #d0d3dc; }
+  .cal-day.used {
+    background: var(--green-light);
+    color: #15803d;
+    font-weight: 700;
+  }
+  .cal-day.used::after {
+    content: '🌱';
+    position: absolute;
+    bottom: 1px;
+    font-size: 8px;
+  }
+  .cal-day.today { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  @media (max-width: 640px) {
+    .sidebar { width: 200px; min-width: 200px; }
+    .main { padding: 24px 18px; }
+    .cal-btn { margin-left: 0; }
+  }
+
+  /* ===== 로그인 화면 ===== */
+  .login-overlay {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #1e2130, #2a2e42);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+  }
+  .login-overlay.hidden { display: none; }
+  .login-box {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 40px 36px;
+    width: 100%;
+    max-width: 360px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+  }
+  .login-icon { font-size: 44px; margin-bottom: 12px; }
+  .login-box h2 { font-size: 20px; font-weight: 700; margin-bottom: 12px; color: var(--text); }
+  .login-desc {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--muted);
+    background: var(--accent-light);
+    border: 1px solid #e0e3ff;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    text-align: left;
+  }
+  .login-desc .desc-sub {
+    display: block;
+    margin-top: 4px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .login-box input {
+    width: 100%;
+    padding: 13px 16px;
+    font-size: 15px;
+    border: 1px solid #dfe1e7;
+    border-radius: 10px;
+    outline: none;
+    box-sizing: border-box;
+    transition: border 0.15s, box-shadow 0.15s;
+    margin-bottom: 10px;
+  }
+  .login-box input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+  }
+  .login-error {
+    color: var(--danger);
+    font-size: 13px;
+    min-height: 20px;
+    margin-top: 10px;
+    text-align: center;
+  }
+  .login-box button {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background 0.15s;
+  }
+  .login-box button:hover { background: #4f46e5; }
+  .login-hint { font-size: 12px; color: var(--muted); margin-top: 16px; }
+  .login-toggle { font-size: 13px; color: var(--muted); margin-top: 14px; }
+  .login-toggle a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .login-toggle a:hover { text-decoration: underline; }
+
+  /* ===== 로그아웃 버튼 ===== */
+  .logout-btn {
+    margin-left: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--card);
+    border: 1px solid #dfe1e7;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .logout-btn:hover { border-color: var(--danger); color: var(--danger); }
+</style>
+</head>
+<body>
+<!-- 로그인 오버레이 -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <div class="login-icon">📝</div>
+    <h2 id="loginTitle">로그인</h2>
+    <div class="login-desc">
+      나만의 투두 리스트에 오신 것을 환영합니다!<br/>
+      카테고리별로 할 일을 관리하고,<br/>
+      매일 완료하면 🔥 연속 기록과 🌳 나만의 정원이 자라나요.<br/>
+      <span class="desc-sub">로그인 후 시작하세요.</span>
+    </div>
+    <input type="text" id="loginUsername" placeholder="사용자 이름" autocomplete="username" />
+    <input type="password" id="loginPassword" placeholder="비밀번호" autocomplete="current-password" />
+    <div class="login-error" id="loginError"></div>
+    <button id="loginBtn">로그인</button>
+    <div class="login-toggle" id="loginToggle">계정이 없나요? <a href="#" id="toggleLink">회원가입</a></div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- 왼쪽 사이드바 -->
+  <aside class="sidebar">
+    <h1>✅ 투두 리스트</h1>
+    <div class="cat-section-title">카테고리</div>
+    <div class="cat-list" id="catList"></div>
+    <div class="add-cat-form">
+      <input id="newCatInput" type="text" placeholder="새 카테고리 이름" maxlength="20" />
+      <button id="addCatBtn" title="카테고리 추가">+</button>
+    </div>
+  </aside>
+
+  <!-- 메인 영역 -->
+  <main class="main">
+    <div class="main-header">
+      <div class="title-row">
+        <h2 id="currentCatName">카테고리</h2>
+        <span class="streak-badge" id="streakBadge" title="연속 사용 일수">🔥 0일 연속</span>
+        <button class="cal-btn" id="openCalBtn">📅 성장 달력</button>
+        <button class="logout-btn" id="logoutBtn">🚪 로그아웃</button>
+      </div>
+      <div class="subtitle" id="subtitle"></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+    </div>
+    <div class="add-todo-form">
+      <input id="newTodoInput" type="text" placeholder="할 일을 입력하고 엔터를 누르세요" maxlength="100" />
+      <button id="addTodoBtn">추가</button>
+    </div>
+    <div class="todo-list" id="todoList"></div>
+  </main>
+</div>
+
+<!-- 달력 모달 -->
+<div class="modal-overlay" id="calModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>🌳 나의 성장 정원</h3>
+      <button class="modal-close" id="closeCalBtn">✕</button>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-card streak">
+        <div class="num" id="statStreak">0</div>
+        <div class="label">🔥 연속 사용 일수</div>
+      </div>
+      <div class="stat-card month">
+        <div class="num" id="statMonth">0</div>
+        <div class="label">📆 이번 달 사용 일수</div>
+      </div>
+    </div>
+
+    <div class="garden">
+      <div class="tree-emoji" id="treeEmoji" style="font-size:56px">🌰</div>
+      <div class="tree-caption" id="treeCaption">씨앗</div>
+      <div class="tree-sub" id="treeSub">할 일을 추가하거나 완료하면 나무가 자라요!</div>
+      <div class="grass-row" id="grassRow"></div>
+    </div>
+
+    <div class="cal-nav">
+      <button id="prevMonthBtn">◀</button>
+      <div class="month-label" id="monthLabel"></div>
+      <button id="nextMonthBtn">▶</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+</div>
+
+<script>
+(async function () {
+  // 이전 버전(React PWA)의 Service Worker 해제 + 캐시 삭제
+  if ('serviceWorker' in navigator) {
+    try {
+      var regs = await navigator.serviceWorker.getRegistrations();
+      regs.forEach(function (reg) { reg.unregister(); });
+    } catch (e) {}
+  }
+  if (window.caches) {
+    try {
+      var names = await caches.keys();
+      names.forEach(function (name) { caches.delete(name); });
+    } catch (e) {}
+  }
+
+  var STORAGE_KEY = 'my-todo-app-v1';
+  var CAT_COLORS = ['#6366f1', '#22c55e', '#f59e0b', '#ec4899', '#06b6d4', '#8b5cf6', '#f97316', '#14b8a6'];
+  var TOKEN_KEY = 'todo_session_token';
+  var token = null;
+
+  // ===== 인증 =====
+  function getToken() {
+    try { return sessionStorage.getItem(TOKEN_KEY); } catch (e) { return null; }
+  }
+  function setToken(t) {
+    token = t;
+    try { sessionStorage.setItem(TOKEN_KEY, t); } catch (e) {}
+  }
+  function clearToken() {
+    token = null;
+    try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+  }
+
+  var loginOverlay = document.getElementById('loginOverlay');
+  var loginUsername = document.getElementById('loginUsername');
+  var loginPassword = document.getElementById('loginPassword');
+  var loginBtn = document.getElementById('loginBtn');
+  var loginError = document.getElementById('loginError');
+  var loginTitle = document.getElementById('loginTitle');
+  var toggleLink = document.getElementById('toggleLink');
+  var isRegister = false;
+
+  function showLogin() {
+    loginOverlay.classList.remove('hidden');
+    loginError.textContent = '';
+    setTimeout(function () { loginUsername.focus(); }, 50);
+  }
+  function hideLogin() {
+    loginOverlay.classList.add('hidden');
+  }
+
+  function toggleMode() {
+    isRegister = !isRegister;
+    loginTitle.textContent = isRegister ? '회원가입' : '로그인';
+    loginBtn.textContent = isRegister ? '가입하기' : '로그인';
+    toggleLink.textContent = isRegister ? '로그인' : '회원가입';
+    loginError.textContent = '';
+    loginPassword.value = '';
+  }
+  toggleLink.addEventListener('click', function (e) { e.preventDefault(); toggleMode(); });
+
+  async function doLogin() {
+    var username = loginUsername.value.trim();
+    var pw = loginPassword.value;
+    if (!username) { loginError.textContent = '사용자 이름을 입력해주세요.'; return; }
+    if (!pw) { loginError.textContent = '비밀번호를 입력해주세요.'; return; }
+    loginBtn.disabled = true;
+    try {
+      var res = await fetch(isRegister ? '/api/auth/register' : '/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: username, password: pw })
+      });
+      var data = await res.json();
+      if (res.ok && data.token) {
+        setToken(data.token);
+        loginPassword.value = '';
+        loginUsername.value = '';
+        hideLogin();
+        await initApp();
+      } else {
+        loginError.textContent = data.error || '요청 실패';
+      }
+    } catch (e) {
+      loginError.textContent = '서버 연결 실패';
+    } finally {
+      loginBtn.disabled = false;
+    }
+  }
+
+  loginBtn.addEventListener('click', doLogin);
+  loginPassword.addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+
+  // ===== 상태 로드/저장 =====
+  var state = null;
+
+  async function load() {
+    try {
+      var res = await fetch('/api/state', {
+        headers: { 'X-Auth-Token': token || getToken() }
+      });
+      if (res.status === 401) { clearToken(); showLogin(); return null; }
+      if (res.ok) {
+        var data = await res.json();
+        return data;
+      }
+      return null;
+    } catch (e) { return null; }
+  }
+  function save() {
+    try {
+      fetch('/api/state', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Auth-Token': token || getToken() },
+        body: JSON.stringify({ state: state })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  async function initApp() {
+    token = getToken();
+    state = await load();
+    if (!state) {
+      state = {
+        categories: [
+          { id: 'daily', name: '데일리 투두', color: CAT_COLORS[0], todos: [] },
+          { id: 'general', name: '일반 투두', color: CAT_COLORS[1], todos: [] }
+        ],
+        activeId: 'daily',
+        activity: {}
+      };
+      save();
+    }
+    if (!state.activity) state.activity = {};
+    bindLogout();
+    render();
+  }
+  function uid() {
+    return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+  function getActiveCat() {
+    return state.categories.find(function (c) { return c.id === state.activeId; }) || null;
+  }
+
+  /* ===== 날짜 / 활동 기록 ===== */
+  function dateKey(d) {
+    var y = d.getFullYear();
+    var m = ('0' + (d.getMonth() + 1)).slice(-2);
+    var day = ('0' + d.getDate()).slice(-2);
+    return y + '-' + m + '-' + day;
+  }
+  function markActivity() {
+    state.activity[dateKey(new Date())] = true;
+    save();
+  }
+  // 오늘(또는 가장 최근 사용일)부터 거슬러 올라가며 연속 일수 계산
+  function getStreak() {
+    var d = new Date();
+    // 오늘 기록이 없으면 어제부터 시작 (어제까지의 연속은 유효)
+    if (!state.activity[dateKey(d)]) {
+      d.setDate(d.getDate() - 1);
+      if (!state.activity[dateKey(d)]) return 0;
+    }
+    var streak = 0;
+    while (state.activity[dateKey(d)]) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    }
+    return streak;
+  }
+  function getMonthActiveDays(year, month) { // month: 0-based
+    var count = 0;
+    var prefix = year + '-' + ('0' + (month + 1)).slice(-2) + '-';
+    Object.keys(state.activity).forEach(function (k) {
+      if (k.indexOf(prefix) === 0) count++;
+    });
+    return count;
+  }
+
+  /* ===== DOM ===== */
+  var catListEl = document.getElementById('catList');
+  var currentCatNameEl = document.getElementById('currentCatName');
+  var subtitleEl = document.getElementById('subtitle');
+  var progressBarEl = document.getElementById('progressBar');
+  var todoListEl = document.getElementById('todoList');
+  var newCatInput = document.getElementById('newCatInput');
+  var addCatBtn = document.getElementById('addCatBtn');
+  var newTodoInput = document.getElementById('newTodoInput');
+  var addTodoBtn = document.getElementById('addTodoBtn');
+  var streakBadge = document.getElementById('streakBadge');
+  var calModal = document.getElementById('calModal');
+  var openCalBtn = document.getElementById('openCalBtn');
+  var closeCalBtn = document.getElementById('closeCalBtn');
+  var statStreak = document.getElementById('statStreak');
+  var statMonth = document.getElementById('statMonth');
+  var treeEmoji = document.getElementById('treeEmoji');
+  var treeCaption = document.getElementById('treeCaption');
+  var treeSub = document.getElementById('treeSub');
+  var grassRow = document.getElementById('grassRow');
+  var monthLabel = document.getElementById('monthLabel');
+  var calGrid = document.getElementById('calGrid');
+  var prevMonthBtn = document.getElementById('prevMonthBtn');
+  var nextMonthBtn = document.getElementById('nextMonthBtn');
+
+  var now = new Date();
+  var viewYear = now.getFullYear();
+  var viewMonth = now.getMonth();
+
+  /* ===== 나무 성장 단계 (이번 달 사용 일수 기준) ===== */
+  function getTreeStage(days) {
+    if (days <= 0)  return { emoji: '🌰', size: 52,  name: '씨앗',       sub: '할 일을 추가하거나 완료하면 씨앗이 싹틀 거예요!' };
+    if (days <= 2)  return { emoji: '🌱', size: 56,  name: '새싹',       sub: '싹이 텄어요! 꾸준히 물을 주세요.' };
+    if (days <= 5)  return { emoji: '🌿', size: 64,  name: '어린 식물',   sub: '쑥쑥 자라는 중! 조금만 더 힘내요.' };
+    if (days <= 9)  return { emoji: '🪴', size: 72,  name: '튼튼한 화분', sub: '줄기가 단단해지고 있어요.' };
+    if (days <= 14) return { emoji: '🌳', size: 84,  name: '어린 나무',   sub: '드디어 나무가 됐어요!' };
+    if (days <= 20) return { emoji: '🌳', size: 104, name: '푸른 나무',   sub: '가지가 무성해지고 있어요.' };
+    return { emoji: '🌳', size: 128, name: '울창한 큰 나무', sub: '대단해요! 정원이 숲이 되고 있어요. ✨' };
+  }
+
+  /* ===== 사이드바 렌더 ===== */
+  function renderSidebar() {
+    catListEl.innerHTML = '';
+    state.categories.forEach(function (cat) {
+      var item = document.createElement('div');
+      item.className = 'cat-item' + (cat.id === state.activeId ? ' active' : '');
+
+      var left = document.createElement('div');
+      left.className = 'left';
+      var dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = cat.color;
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = cat.name;
+      left.appendChild(dot);
+      left.appendChild(name);
+
+      var remaining = cat.todos.filter(function (t) { return !t.done; }).length;
+      var count = document.createElement('span');
+      count.className = 'count';
+      count.textContent = remaining;
+
+      var del = null;
+      if (cat.id !== 'daily') {
+        // 데일리 투두는 삭제 불가
+        del = document.createElement('button');
+        del.className = 'cat-del';
+        del.textContent = '✕';
+        del.title = '카테고리 삭제';
+        del.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (confirm('“' + cat.name + '” 카테고리와 안의 할 일 ' + cat.todos.length + '개를 모두 삭제할까요?')) {
+            deleteCategory(cat.id);
+          }
+        });
+      }
+
+      item.appendChild(left);
+      item.appendChild(count);
+      if (del) item.appendChild(del);
+      item.addEventListener('click', function () {
+        state.activeId = cat.id;
+        save();
+        render();
+      });
+      catListEl.appendChild(item);
+    });
+  }
+
+  /* ===== 메인 렌더 ===== */
+  // 오늘 날짜 (KST) 키 - UTC 메서드 사용 (이중 변환 방지)
+  function todayKey() {
+    var kst = new Date(Date.now() + 9 * 3600 * 1000);
+    var y = kst.getUTCFullYear();
+    var m = ('0' + (kst.getUTCMonth() + 1)).slice(-2);
+    var day = ('0' + kst.getUTCDate()).slice(-2);
+    return y + '-' + m + '-' + day;
+  }
+
+  // 데일리 투두는 오늘 완료한 것만 done으로 처리 (자정 지나면 자동 해제)
+  function isTodoDone(todo) {
+    if (todo.doneAt) {
+      return todo.done && todo.doneAt === todayKey();
+    }
+    return !!todo.done;
+  }
+
+  function renderMain() {
+    var cat = getActiveCat();
+    if (!cat) {
+      currentCatNameEl.textContent = '카테고리가 없습니다';
+      subtitleEl.textContent = '왼쪽에서 새 카테고리를 추가해보세요';
+      progressBarEl.style.width = '0%';
+      todoListEl.innerHTML = '';
+      return;
+    }
+    currentCatNameEl.textContent = cat.name;
+
+    var total = cat.todos.length;
+    var done = cat.todos.filter(function (t) { return isTodoDone(t); }).length;
+    subtitleEl.textContent = total === 0
+      ? '아직 할 일이 없어요'
+      : '총 ' + total + '개 중 ' + done + '개 완료';
+    progressBarEl.style.width = total === 0 ? '0%' : Math.round((done / total) * 100) + '%';
+
+    todoListEl.innerHTML = '';
+    if (total === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.innerHTML = '<span class="emoji">🌱</span>새로운 할 일을 추가해보세요!';
+      todoListEl.appendChild(empty);
+      return;
+    }
+    cat.todos.forEach(function (todo) {
+      var isDone = isTodoDone(todo);
+      var item = document.createElement('div');
+      item.className = 'todo-item';
+
+      var check = document.createElement('button');
+      check.className = 'todo-check' + (isDone ? ' done' : '');
+      check.textContent = isDone ? '✓' : '';
+      check.title = isDone ? '완료 취소' : '완료';
+      check.addEventListener('click', function () {
+        if (cat.id === 'daily') {
+          // 데일리: 오늘 완료 날짜 기록 (자정 지나면 자동 해제)
+          if (!isTodoDone(todo)) {
+            todo.done = true;
+            todo.doneAt = todayKey();
+          } else {
+            todo.done = false;
+            todo.doneAt = null;
+          }
+        } else {
+          todo.done = !todo.done;
+          todo.doneAt = null;
+        }
+        markActivity();
+        save();
+        render();
+      });
+
+      var text = document.createElement('span');
+      text.className = 'todo-text' + (isDone ? ' done' : '');
+      text.textContent = todo.text;
+
+      var del = document.createElement('button');
+      del.className = 'todo-del';
+      del.textContent = '🗑';
+      del.title = '삭제';
+      del.addEventListener('click', function () {
+        cat.todos = cat.todos.filter(function (t) { return t.id !== todo.id; });
+        save();
+        render();
+      });
+
+      item.appendChild(check);
+      item.appendChild(text);
+      item.appendChild(del);
+      todoListEl.appendChild(item);
+    });
+  }
+
+  function renderStreak() {
+    var streak = getStreak();
+    streakBadge.textContent = '🔥 ' + streak + '일 연속';
+    streakBadge.style.opacity = streak > 0 ? '1' : '0.55';
+  }
+
+  function bindLogout() {
+    var logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', function () {
+        var t = token || getToken();
+        if (t) {
+          fetch('/api/auth/logout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: t })
+          }).catch(function () {});
+        }
+        clearToken();
+        loginPassword.value = '';
+        loginUsername.value = '';
+        showLogin();
+      });
+    }
+  }
+
+  // ===== 달력 & 정원 렌더 =====
+  function renderCalendar() {
+    var nowD = new Date();
+    var todayKey = dateKey(nowD);
+    var thisYear = nowD.getFullYear();
+    var thisMonth = nowD.getMonth();
+
+    // 통계
+    var monthDays = getMonthActiveDays(thisYear, thisMonth);
+    statStreak.textContent = getStreak();
+    statMonth.textContent = monthDays;
+
+    // 나무 + 잔디 (이번 달 기준)
+    var stage = getTreeStage(monthDays);
+    treeEmoji.textContent = stage.emoji;
+    treeEmoji.style.fontSize = stage.size + 'px';
+    treeCaption.textContent = stage.name + ' · 이번 달 ' + monthDays + '일 사용';
+    treeSub.textContent = stage.sub;
+
+    grassRow.innerHTML = '';
+    for (var i = 0; i < monthDays; i++) {
+      var g = document.createElement('span');
+      g.textContent = '🌱';
+      g.style.animationDelay = (i * 0.13) + 's';
+      grassRow.appendChild(g);
+    }
+    if (monthDays === 0) {
+      var hint = document.createElement('span');
+      hint.textContent = '사용한 날마다 풀이 한 포기씩 자라요';
+      hint.style.cssText = 'font-size:12px;color:#8a8f9e;animation:none;padding-bottom:6px;';
+      grassRow.appendChild(hint);
+    }
+
+    // 달력
+    monthLabel.textContent = viewYear + '년 ' + (viewMonth + 1) + '월';
+    calGrid.innerHTML = '';
+    var dows = ['일', '월', '화', '수', '목', '금', '토'];
+    dows.forEach(function (d, i) {
+      var el = document.createElement('div');
+      el.className = 'cal-dow' + (i === 0 ? ' sun' : '');
+      el.textContent = d;
+      calGrid.appendChild(el);
+    });
+
+    var first = new Date(viewYear, viewMonth, 1);
+    var startDow = first.getDay();
+    var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    var prevDays = new Date(viewYear, viewMonth, 0).getDate();
+
+    for (var c = 0; c < 42; c++) {
+      var cell = document.createElement('div');
+      cell.className = 'cal-day';
+      var dayNum, cellKey = null;
+      if (c < startDow) {
+        dayNum = prevDays - startDow + c + 1;
+        cell.classList.add('other');
+      } else if (c >= startDow + daysInMonth) {
+        dayNum = c - startDow - daysInMonth + 1;
+        cell.classList.add('other');
+      } else {
+        dayNum = c - startDow + 1;
+        cellKey = dateKey(new Date(viewYear, viewMonth, dayNum));
+        if (state.activity[cellKey]) cell.classList.add('used');
+        if (cellKey === todayKey) cell.classList.add('today');
+      }
+      cell.textContent = dayNum;
+      calGrid.appendChild(cell);
+    }
+    // 다음 달 이동은 이번 달까지만 허용
+    nextMonthBtn.disabled = (viewYear === thisYear && viewMonth === thisMonth);
+    nextMonthBtn.style.opacity = nextMonthBtn.disabled ? '0.35' : '1';
+    nextMonthBtn.style.cursor = nextMonthBtn.disabled ? 'default' : 'pointer';
+  }
+
+  function render() {
+    renderSidebar();
+    renderMain();
+    renderStreak();
+    if (calModal.classList.contains('open')) renderCalendar();
+  }
+
+  /* ===== 액션 ===== */
+  function addCategory() {
+    var name = newCatInput.value.trim();
+    if (!name) { newCatInput.focus(); return; }
+    var dup = state.categories.some(function (c) { return c.name === name; });
+    if (dup) { alert('같은 이름의 카테고리가 이미 있어요.'); return; }
+    var cat = {
+      id: uid(),
+      name: name,
+      color: CAT_COLORS[state.categories.length % CAT_COLORS.length],
+      todos: []
+    };
+    state.categories.push(cat);
+    state.activeId = cat.id;
+    newCatInput.value = '';
+    save();
+    render();
+    newTodoInput.focus();
+  }
+
+  function deleteCategory(id) {
+    if (id === 'daily') return; // 데일리 투두는 삭제 불가
+    state.categories = state.categories.filter(function (c) { return c.id !== id; });
+    if (state.activeId === id) {
+      state.activeId = state.categories.length ? state.categories[0].id : null;
+    }
+    save();
+    render();
+  }
+
+  function addTodo() {
+    var cat = getActiveCat();
+    if (!cat) { alert('먼저 카테고리를 추가해주세요.'); return; }
+    var text = newTodoInput.value.trim();
+    if (!text) { newTodoInput.focus(); return; }
+    cat.todos.unshift({ id: uid(), text: text, done: false, createdAt: Date.now() });
+    newTodoInput.value = '';
+    markActivity();
+    save();
+    render();
+    newTodoInput.focus();
+  }
+
+  addCatBtn.addEventListener('click', addCategory);
+  newCatInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') addCategory(); });
+  addTodoBtn.addEventListener('click', addTodo);
+  newTodoInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') addTodo(); });
+
+  openCalBtn.addEventListener('click', function () {
+    var n = new Date();
+    viewYear = n.getFullYear();
+    viewMonth = n.getMonth();
+    calModal.classList.add('open');
+    renderCalendar();
+  });
+  closeCalBtn.addEventListener('click', function () {
+    calModal.classList.remove('open');
+  });
+  calModal.addEventListener('click', function (e) {
+    if (e.target === calModal) calModal.classList.remove('open');
+  });
+  prevMonthBtn.addEventListener('click', function () {
+    viewMonth--;
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    renderCalendar();
+  });
+  nextMonthBtn.addEventListener('click', function () {
+    var n = new Date();
+    if (viewYear === n.getFullYear() && viewMonth === n.getMonth()) return;
+    viewMonth++;
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    renderCalendar();
+  });
+
+  // ===== 시작 =====
+  token = getToken();
+  if (token) {
+    // 토큰 유효성 확인
+    try {
+      var checkRes = await fetch('/api/auth/check', {
+        headers: { 'X-Auth-Token': token }
+      });
+      var checkData = await checkRes.json();
+      if (checkData.valid) {
+        await initApp();
+      } else {
+        clearToken();
+        showLogin();
+      }
+    } catch (e) {
+      showLogin();
+    }
+  } else {
+    showLogin();
+  }
+})();
+</script>
+</body>
+</html>
